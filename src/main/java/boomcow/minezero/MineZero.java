@@ -56,6 +56,7 @@ public final class MineZero implements ModInitializer {
         });
 
         ServerTickEvents.END_SERVER_TICK.register(server -> {
+            ReZeroWorldGen.tick(server);
             long time = server.getOverworld().getTime();
             if (time % TIMELINE_INTERVAL != 0) return;
             for (ServerPlayerEntity player : server.getPlayerManager().getPlayerList()) {
