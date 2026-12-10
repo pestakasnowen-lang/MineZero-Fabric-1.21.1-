@@ -234,7 +234,7 @@ public final class ReZeroWorldGen {
             double rad = Math.toRadians(a * 60);
             int x = 10 + (int)Math.round(Math.cos(rad) * 8);
             int z = 10 + (int)Math.round(Math.sin(rad) * 8);
-            for (int y = 44; y <= 49; y++) set(w, p.add(x, y, z), Blocks.SANDSTONE_PILLAR);
+            for (int y = 44; y <= 49; y++) set(w, p.add(x, y, z), Blocks.CHISELED_SANDSTONE);
         }
         set(w, p.add(10, 44, 10), Blocks.LODESTONE);
         chest(w, p.add(10, 1, 10), seed, 3);
