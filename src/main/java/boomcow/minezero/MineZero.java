@@ -31,6 +31,9 @@ import net.minecraft.world.World;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.ThreadLocalRandom;
 
 public final class MineZero implements ModInitializer {
     public static final String MOD_ID = "minezero";
@@ -100,10 +103,8 @@ public final class MineZero implements ModInitializer {
             )
         );
 
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) -> {
-            CheckpointData.Checkpoint cp = CheckpointData.get(newPlayer.getServer()).get(newPlayer.getUuid());
-            if (cp != null) restore(newPlayer, cp, CheckpointData.get(newPlayer.getServer()).activeName(newPlayer.getUuid()));
-        });
+        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
+            automaticDeathRewind(newPlayer));
     }
 
     private static int saveCheckpoint(ServerPlayerEntity p, String name) {
@@ -217,6 +218,38 @@ public final class MineZero implements ModInitializer {
         if (cp.snapshot() != null) applyPlayerSnapshot(p, cp.snapshot());
         p.sendMessage(Text.literal("[MineZero] '" + name + "' kaydina donuldu."), false);
         playRewindFx(p);
+    }
+
+    private static void automaticDeathRewind(ServerPlayerEntity player) {
+        CheckpointData data = CheckpointData.get(player.getServer());
+        long now = player.getWorld().getTime();
+        List<Integer> availableSeconds = new ArrayList<>();
+        for (int seconds : new int[] {10, 30, 60}) {
+            NbtCompound candidate = data.findTimeline(player.getUuid(),
+                now - seconds * 20L, player.getWorld().getRegistryKey());
+            if (candidate != null && candidate.contains("snapshot", NbtElement.COMPOUND_TYPE)
+                && candidate.getCompound("snapshot").getFloat("health") > 0.0f) {
+                availableSeconds.add(seconds);
+            }
+        }
+
+        if (availableSeconds.isEmpty()) {
+            player.sendMessage(Text.literal("[MineZero] Geri sarma icin yeterli gecmis kaydi yok."), false);
+            return;
+        }
+
+        int selectedSeconds = availableSeconds.get(
+            ThreadLocalRandom.current().nextInt(availableSeconds.size()));
+        NbtCompound frame = data.findTimeline(player.getUuid(),
+            now - selectedSeconds * 20L, player.getWorld().getRegistryKey());
+        if (frame == null) return;
+
+        player.teleport((ServerWorld) player.getWorld(), frame.getDouble("x"), frame.getDouble("y"),
+            frame.getDouble("z"), frame.getFloat("yaw"), frame.getFloat("pitch"));
+        applyPlayerSnapshot(player, frame.getCompound("snapshot"));
+        player.sendMessage(Text.literal("[MineZero] Olum engellendi! " + selectedSeconds
+            + " saniye onceye geri dondun."), false);
+        playRewindFx(player);
     }
 
     private static int rewind(ServerPlayerEntity p, int seconds) {
