@@ -98,6 +98,37 @@ public final class MineZero implements ModInitializer {
                     .then(CommandManager.literal("10").executes(ctx -> rewind(ctx.getSource().getPlayer(), 10)))
                     .then(CommandManager.literal("30").executes(ctx -> rewind(ctx.getSource().getPlayer(), 30)))
                     .then(CommandManager.literal("60").executes(ctx -> rewind(ctx.getSource().getPlayer(), 60))))
+                .then(CommandManager.literal("locate")
+                    .then(CommandManager.argument("structure", StringArgumentType.word())
+                        .suggests((ctx, builder) -> net.minecraft.command.CommandSource.suggestMatching(
+                            java.util.List.of("manor", "capital", "sanctuary", "tower"), builder))
+                        .executes(ctx -> {
+                            ServerPlayerEntity p = ctx.getSource().getPlayer();
+                            String name = StringArgumentType.getString(ctx, "structure");
+                            int type = switch (name) {
+                                case "manor" -> 0;
+                                case "capital" -> 1;
+                                case "sanctuary" -> 2;
+                                case "tower" -> 3;
+                                default -> -1;
+                            };
+                            if (type < 0) {
+                                p.sendMessage(Text.literal("[MineZero] Gecerli yapilar: manor, capital, sanctuary, tower"), false);
+                                return 0;
+                            }
+                            BlockPos pos = ReZeroWorldGen.siteFor(p.getServerWorld().getSeed(), type);
+                            double distance = Math.sqrt(p.squaredDistanceTo(pos.getX(), p.getY(), pos.getZ()));
+                            String label = switch (type) {
+                                case 0 -> "Roswaal Malikanesi";
+                                case 1 -> "Lugunica Baskenti";
+                                case 2 -> "Sanctuary";
+                                default -> "Pleiades Gozlem Kulesi";
+                            };
+                            p.sendMessage(Text.literal("[MineZero] " + label + " konumu: X " +
+                                pos.getX() + ", Z " + pos.getZ() + " (" + Math.round(distance) + " blok). " +
+                                "Yapinin olusmasi icin yakinina git."), false);
+                            return 1;
+                        })))
             )
         );
 
