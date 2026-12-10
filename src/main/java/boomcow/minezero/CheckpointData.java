@@ -19,6 +19,8 @@ import net.minecraft.world.World;
 
 import java.util.HashMap;
 import java.util.Map;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 public final class CheckpointData extends PersistentState {
@@ -34,6 +36,10 @@ public final class CheckpointData extends PersistentState {
     private final Map<UUID, Map<String, NbtList>> blockChanges = new HashMap<>();
     private final Map<UUID, String> activeNames = new HashMap<>();
     private final Map<UUID, NbtList> timeline = new HashMap<>();
+    private final Set<String> generatedStructures = new HashSet<>();
+
+    public boolean hasGeneratedStructure(String key) { return generatedStructures.contains(key); }
+    public void markStructureGenerated(String key) { if (generatedStructures.add(key)) markDirty(); }
 
     public static CheckpointData get(MinecraftServer server) {
         return server.getOverworld().getPersistentStateManager().getOrCreate(TYPE, STORAGE_ID);
@@ -147,6 +153,8 @@ public final class CheckpointData extends PersistentState {
 
     private static CheckpointData fromNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
         CheckpointData data = new CheckpointData();
+        NbtList generated = nbt.getList("generatedStructures", NbtElement.STRING_TYPE);
+        for (int i = 0; i < generated.size(); i++) data.generatedStructures.add(generated.getString(i));
         NbtCompound players = nbt.getCompound("players");
         for (String key : players.getKeys()) {
             try {
@@ -211,6 +219,9 @@ public final class CheckpointData extends PersistentState {
             players.put(id.toString(), saved);
         }
         nbt.put("players", players);
+        NbtList generated = new NbtList();
+        for (String key : generatedStructures) generated.add(net.minecraft.nbt.NbtString.of(key));
+        nbt.put("generatedStructures", generated);
         return nbt;
     }
 
