@@ -197,7 +197,7 @@ public final class MineZero implements ModInitializer {
                 BlockPos pos = new BlockPos(entry.getInt("x"), entry.getInt("y"), entry.getInt("z"));
                 if (!world.isChunkLoaded(pos)) continue;
                 BlockState state = NbtHelper.toBlockState(
-                    world.getRegistryManager().get(RegistryKeys.BLOCK), entry.getCompound("state"));
+                    world.getRegistryManager().getWrapperOrThrow(RegistryKeys.BLOCK), entry.getCompound("state"));
                 world.setBlockState(pos, state, Block.NOTIFY_ALL);
                 if (entry.contains("blockEntity", NbtElement.COMPOUND_TYPE)) {
                     BlockEntity be = world.getBlockEntity(pos);
