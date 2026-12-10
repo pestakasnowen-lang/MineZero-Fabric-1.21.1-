@@ -38,8 +38,8 @@ public final class CheckpointData extends PersistentState {
     }
 
     public void set(UUID playerId, RegistryKey<World> dimension,
-                    double x, double y, double z, float yaw, float pitch) {
-        checkpoints.put(playerId, new Checkpoint(dimension, x, y, z, yaw, pitch));
+                    double x, double y, double z, float yaw, float pitch, NbtCompound snapshot) {
+        checkpoints.put(playerId, new Checkpoint(dimension, x, y, z, yaw, pitch, snapshot == null ? null : snapshot.copy()));
         markDirty();
     }
 
@@ -65,7 +65,8 @@ public final class CheckpointData extends PersistentState {
                     saved.getDouble("y"),
                     saved.getDouble("z"),
                     saved.getFloat("yaw"),
-                    saved.getFloat("pitch")
+                    saved.getFloat("pitch"),
+                    saved.contains("snapshot") ? saved.getCompound("snapshot").copy() : null
                 ));
             } catch (IllegalArgumentException ignored) {
                 // Ignore malformed entries rather than preventing the world from loading.
@@ -87,6 +88,9 @@ public final class CheckpointData extends PersistentState {
             saved.putDouble("z", checkpoint.z());
             saved.putFloat("yaw", checkpoint.yaw());
             saved.putFloat("pitch", checkpoint.pitch());
+            if (checkpoint.snapshot() != null) {
+                saved.put("snapshot", checkpoint.snapshot().copy());
+            }
             players.put(entry.getKey().toString(), saved);
         }
 
@@ -96,5 +100,5 @@ public final class CheckpointData extends PersistentState {
 
     public record Checkpoint(RegistryKey<World> dimension,
                              double x, double y, double z,
-                             float yaw, float pitch) {}
+                             float yaw, float pitch, NbtCompound snapshot) {}
 }
