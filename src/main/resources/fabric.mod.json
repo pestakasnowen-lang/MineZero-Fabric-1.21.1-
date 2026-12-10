@@ -1,0 +1,23 @@
+{
+  "schemaVersion": 1,
+  "id": "minezero",
+  "version": "${version}",
+  "name": "MineZero",
+  "description": "Fabric 1.21.1 port foundation for MineZero checkpoint mechanics.",
+  "authors": [
+    "MineZero contributors"
+  ],
+  "license": "Apache-2.0",
+  "environment": "*",
+  "entrypoints": {
+    "main": [
+      "boomcow.minezero.MineZero"
+    ]
+  },
+  "depends": {
+    "fabricloader": ">=0.16.5",
+    "minecraft": "~1.21.1",
+    "java": ">=21",
+    "fabric-api": "*"
+  }
+}
