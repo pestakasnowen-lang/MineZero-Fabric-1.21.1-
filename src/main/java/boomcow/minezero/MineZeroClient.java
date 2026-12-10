@@ -16,8 +16,10 @@ public final class MineZeroClient implements ClientModInitializer {
                 flashTicks = 14;
                 MinecraftClient client = MinecraftClient.getInstance();
                 if (client.player != null) {
-                    // Original ominous rewind cue using a built-in Minecraft sound.
-                    client.player.playSound(SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, 0.9F, 0.72F);
+                    // Original two-tone, ominous rewind cue built from Minecraft sounds.
+                    // It evokes a supernatural return without copying the anime recording.
+                    client.player.playSound(SoundEvents.BLOCK_RESPAWN_ANCHOR_CHARGE, 1.0F, 0.55F);
+                    client.player.playSound(SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME, 0.75F, 1.35F);
                 }
             }
         });
