@@ -12,6 +12,9 @@
   "entrypoints": {
     "main": [
       "boomcow.minezero.MineZero"
+    ],
+    "client": [
+      "boomcow.minezero.MineZeroClient"
     ]
   },
   "depends": {
