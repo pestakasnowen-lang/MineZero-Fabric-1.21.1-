@@ -140,8 +140,9 @@ public final class CheckpointData extends PersistentState {
 
     private static String normalize(String name) {
         if (name == null || name.isBlank()) return "default";
-        return name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_-]", "_").substring(0,
-            Math.min(24, name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_-]", "_").length()));
+        String safe = name.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9_-]", "_");
+        if (safe.isBlank()) return "default";
+        return safe.substring(0, Math.min(24, safe.length()));
     }
 
     private static CheckpointData fromNbt(NbtCompound nbt, RegistryWrapper.WrapperLookup registries) {
