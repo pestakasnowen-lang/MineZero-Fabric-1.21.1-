@@ -31,9 +31,6 @@ import net.minecraft.world.World;
 import net.minecraft.particle.ParticleTypes;
 import net.minecraft.sound.SoundCategory;
 import net.minecraft.sound.SoundEvents;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.concurrent.ThreadLocalRandom;
 
 public final class MineZero implements ModInitializer {
     public static final String MOD_ID = "minezero";
@@ -227,38 +224,22 @@ public final class MineZero implements ModInitializer {
 
     private static void automaticDeathRewind(ServerPlayerEntity player) {
         CheckpointData data = CheckpointData.get(player.getServer());
-        long now = player.getWorld().getTime();
-        List<Integer> availableSeconds = new ArrayList<>();
-        for (int seconds : new int[] {10, 30, 60}) {
-            NbtCompound candidate = data.findTimeline(player.getUuid(),
-                now - seconds * 20L, player.getWorld().getRegistryKey());
-            if (candidate != null && candidate.contains("snapshot", NbtElement.COMPOUND_TYPE)
-                && candidate.getCompound("snapshot").getFloat("health") > 0.0f) {
-                availableSeconds.add(seconds);
-            }
-        }
+        long targetTime = player.getWorld().getTime() - 15L * 20L;
+        NbtCompound frame = data.findTimeline(player.getUuid(),
+            targetTime, player.getWorld().getRegistryKey());
 
         // Cancel vanilla death before the death screen and inventory drops.
         player.setHealth(1.0f);
-        if (availableSeconds.isEmpty()) {
-            player.sendMessage(Text.literal("[MineZero] Geri sarma icin yeterli gecmis kaydi yok; olum engellendi."), false);
-            return;
-        }
-
-        int selectedSeconds = availableSeconds.get(
-            ThreadLocalRandom.current().nextInt(availableSeconds.size()));
-        NbtCompound frame = data.findTimeline(player.getUuid(),
-            now - selectedSeconds * 20L, player.getWorld().getRegistryKey());
-        if (frame == null) {
-            player.sendMessage(Text.literal("[MineZero] Geri sarma kaydi bulunamadi; olum engellendi."), false);
+        if (frame == null || !frame.contains("snapshot", NbtElement.COMPOUND_TYPE)
+            || frame.getCompound("snapshot").getFloat("health") <= 0.0f) {
+            player.sendMessage(Text.literal("[MineZero] 15 saniye onceye ait kayit bulunamadi; olum engellendi."), false);
             return;
         }
 
         player.teleport((ServerWorld) player.getWorld(), frame.getDouble("x"), frame.getDouble("y"),
             frame.getDouble("z"), frame.getFloat("yaw"), frame.getFloat("pitch"));
         applyPlayerSnapshot(player, frame.getCompound("snapshot"));
-        player.sendMessage(Text.literal("[MineZero] Olum engellendi! " + selectedSeconds
-            + " saniye onceye geri dondun."), false);
+        player.sendMessage(Text.literal("[MineZero] Olum engellendi! Tam 15 saniye onceye geri dondun."), false);
         playRewindParticles(player);
     }
 
