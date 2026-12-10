@@ -66,11 +66,12 @@ public final class MineZero implements ModInitializer {
 
         NbtList items = new NbtList();
         for (int slot = 0; slot < player.getInventory().size(); slot++) {
-            ItemStack stack = player.getInventory().getStack(slot);
+            final int slotIndex = slot;
+            ItemStack stack = player.getInventory().getStack(slotIndex);
             if (!stack.isEmpty()) {
                 ItemStack.CODEC.encodeStart(ops, stack).result().ifPresent(encoded -> {
                     NbtCompound entry = new NbtCompound();
-                    entry.putInt("slot", slot);
+                    entry.putInt("slot", slotIndex);
                     entry.put("stack", encoded);
                     items.add(entry);
                 });
