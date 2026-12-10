@@ -53,7 +53,7 @@ public final class ReZeroWorldGen {
         }
     }
 
-    private static BlockPos siteFor(long seed, int type) {
+    public static BlockPos siteFor(long seed, int type) {
         long mixed = mix(seed + 0x9E3779B97F4A7C15L * (type + 1));
         Random r = Random.create(mixed);
         int distance = 850 + r.nextInt(1000);
