@@ -36,16 +36,23 @@ public final class ReZeroMapLoader {
         }
 
         ServerWorld world = server.getOverworld();
+        // Do not attempt resource loading before a player is present: early startup
+        // failures otherwise become invisible and permanently set the attempted flag.
+        if (world.getPlayers().isEmpty()) return;
+
         CheckpointData data = CheckpointData.get(server);
         if (!data.hasGeneratedStructure(MARKER) && !attempted) {
-            attempted = true;
+            world.getPlayers().forEach(p -> p.sendMessage(
+                net.minecraft.text.Text.literal("[MineZero] Re:Zero harita yukleyicisi baslatildi."), false));
             try {
                 readMap(world);
+                attempted = true;
                 loaded = true;
                 world.setSpawnPos(new BlockPos(0, 75, 0), 0.0f);
                 world.getPlayers().forEach(p -> p.sendMessage(
                     net.minecraft.text.Text.literal("[MineZero] Re:Zero haritasi yukleniyor..."), false));
             } catch (Exception ex) {
+                attempted = true;
                 QUEUE.clear();
                 System.err.println("[MineZero] Re:Zero map load failed: " + ex);
                 world.getPlayers().forEach(p -> p.sendMessage(
