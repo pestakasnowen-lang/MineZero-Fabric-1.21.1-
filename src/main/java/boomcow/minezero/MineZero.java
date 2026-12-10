@@ -3,7 +3,7 @@ package boomcow.minezero;
 import com.mojang.brigadier.arguments.StringArgumentType;
 import net.fabricmc.api.ModInitializer;
 import net.fabricmc.fabric.api.command.v2.CommandRegistrationCallback;
-import net.fabricmc.fabric.api.entity.event.v1.ServerPlayerEvents;
+import net.fabricmc.fabric.api.entity.event.v1.ServerLivingEntityEvents;
 import net.fabricmc.fabric.api.event.lifecycle.v1.ServerTickEvents;
 import net.fabricmc.fabric.api.event.player.PlayerBlockBreakEvents;
 import net.fabricmc.fabric.api.event.player.UseBlockCallback;
@@ -103,8 +103,13 @@ public final class MineZero implements ModInitializer {
             )
         );
 
-        ServerPlayerEvents.AFTER_RESPAWN.register((oldPlayer, newPlayer, alive) ->
-            automaticDeathRewind(newPlayer));
+        ServerLivingEntityEvents.ALLOW_DEATH.register((entity, damageSource, damageAmount) -> {
+            if (entity instanceof ServerPlayerEntity player) {
+                automaticDeathRewind(player);
+                return false;
+            }
+            return true;
+        });
     }
 
     private static int saveCheckpoint(ServerPlayerEntity p, String name) {
@@ -233,8 +238,10 @@ public final class MineZero implements ModInitializer {
             }
         }
 
+        // Cancel vanilla death before the death screen and inventory drops.
+        player.setHealth(1.0f);
         if (availableSeconds.isEmpty()) {
-            player.sendMessage(Text.literal("[MineZero] Geri sarma icin yeterli gecmis kaydi yok."), false);
+            player.sendMessage(Text.literal("[MineZero] Geri sarma icin yeterli gecmis kaydi yok; olum engellendi."), false);
             return;
         }
 
@@ -242,14 +249,17 @@ public final class MineZero implements ModInitializer {
             ThreadLocalRandom.current().nextInt(availableSeconds.size()));
         NbtCompound frame = data.findTimeline(player.getUuid(),
             now - selectedSeconds * 20L, player.getWorld().getRegistryKey());
-        if (frame == null) return;
+        if (frame == null) {
+            player.sendMessage(Text.literal("[MineZero] Geri sarma kaydi bulunamadi; olum engellendi."), false);
+            return;
+        }
 
         player.teleport((ServerWorld) player.getWorld(), frame.getDouble("x"), frame.getDouble("y"),
             frame.getDouble("z"), frame.getFloat("yaw"), frame.getFloat("pitch"));
         applyPlayerSnapshot(player, frame.getCompound("snapshot"));
         player.sendMessage(Text.literal("[MineZero] Olum engellendi! " + selectedSeconds
             + " saniye onceye geri dondun."), false);
-        playRewindFx(player);
+        playRewindParticles(player);
     }
 
     private static int rewind(ServerPlayerEntity p, int seconds) {
@@ -269,10 +279,15 @@ public final class MineZero implements ModInitializer {
         return 1;
     }
 
-    private static void playRewindFx(ServerPlayerEntity p) {
+    private static void playRewindParticles(ServerPlayerEntity p) {
         ServerWorld world = (ServerWorld)p.getWorld();
         world.spawnParticles(ParticleTypes.PORTAL, p.getX(), p.getY() + 1.0, p.getZ(),
             24, 0.45, 0.7, 0.45, 0.08);
+    }
+
+    private static void playRewindFx(ServerPlayerEntity p) {
+        playRewindParticles(p);
+        ServerWorld world = (ServerWorld)p.getWorld();
         world.playSound(null, p.getBlockPos(), SoundEvents.BLOCK_AMETHYST_BLOCK_CHIME,
             SoundCategory.PLAYERS, 0.8f, 0.75f);
     }
